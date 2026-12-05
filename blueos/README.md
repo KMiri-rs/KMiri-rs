@@ -73,6 +73,33 @@ Expected now (about 15 minutes on 32 cores): 240 tests, 235 `ok`, 1
 array that is only 1-aligned. On 1 core (`CONFIG_SMP` off, no `[smp]`) there
 is one more test, `time::timer::tests::test_timer_edge_cases`, which passes.
 
+## Kernel integration tests
+
+`BLUEOS_IMAGE=kernel_integration_test` selects the kernel's integration tests
+(`kernel/kernel/tests`, the `run_integration_test` step of BlueOS's
+`check_all`) for `build` and `test`:
+
+```sh
+BLUEOS_IMAGE=kernel_integration_test ./run.sh build
+BLUEOS_IMAGE=kernel_integration_test ./run.sh test 5400
+```
+
+Their entry point is in the kernel library, which KMiri takes `miri_start`
+from (KMiri-rs/KMiri#168). Natively (`qemu_riscv64`) all 27 tests
+pass.
+
+Expected now: KMiri reports undefined behavior before the first test: `rsrt`
+calls the test binary's `main` through `extern "C"`, but
+`kernel/kernel/tests/integration_test.rs` defines it with the Rust ABI
+(`fn main() -> i32`). With that one and three known issues fixed locally
+(vivoblueos/kernel#597, #595 and #616, which the tests reach in this order),
+all 27 tests pass, with the output of the native run apart from thread
+interleaving, times and the per-CPU lines of `/proc/stat` (2 cores instead of
+32). `test_uart` writes more than the serial driver's 512-byte transmit
+buffer; the driver enables the transmit interrupt, which KMiri delivers
+through the PLIC 35 times, but it also drains the buffer itself while the
+UART accepts bytes, so the tests pass without the interrupt as well.
+
 ## Release build
 
 `BLUEOS_BUILD_TYPE=release` selects the kernel's release build type for all
