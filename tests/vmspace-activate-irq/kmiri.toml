@@ -2,11 +2,19 @@ page_table = true
 total_mem_size = 0x800_0000
 
 # Inject a timer interrupt after each basic block with probability 0.0002
-# (seed 1). Also used by `tests/vmspace-activate-irq-control`.
+# (seed 2). Also used by `tests/vmspace-activate-irq-control`.
+# The injection points count basic blocks from boot, so they move whenever the
+# boot path changes. Seed 1 stopped hitting the use-after-free once the kernel
+# read ACPI at boot: the race then trips the kernel's own refcount assertion
+# first. Seeds 2-7 all report the use-after-free in `VmSpace::activate`.
 [irq]
 enabled = true
 tick_interval_basic_blocks = 0
 inject_at_basic_blocks = []
 random_injection_rate = 0.0002
-random_seed = 1
+random_seed = 2
 trace = false
+
+[ioapic]
+
+[acpi]

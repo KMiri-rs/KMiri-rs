@@ -12,3 +12,7 @@ trace = false
 [virtio_blk]
 mmio_base = 0xfeb0_0000
 capacity_sectors = 8
+
+[ioapic]
+
+[acpi]
