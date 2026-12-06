@@ -1,0 +1,13 @@
+[package]
+name = "virtio-blk-microvm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aster-block = { path = "../../asterinas/kernel/core/comps/block" }
+aster-virtio = { path = "../../asterinas/kernel/core/comps/virtio" }
+component = { path = "../../asterinas/kernel/libs/comp-sys/component" }
+ostd = { path = "../../asterinas/ostd" }
+
+[workspace]
+exclude = ["target/osdk/base", "target/osdk/test-base"]
