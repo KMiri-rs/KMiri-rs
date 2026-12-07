@@ -1,4 +1,6 @@
 page_table = true
+# 128 MiB: the block device driver allocates two DMA pools of 4096 pages, and
+# with 32 or 64 MiB the kernel runs out of memory (`NoMemory` in `bio.rs`).
 total_mem_size = 0x800_0000
 
 [irq]

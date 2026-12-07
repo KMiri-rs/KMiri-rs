@@ -1,5 +1,5 @@
 page_table = true
-total_mem_size = 0x800_0000
+total_mem_size = 0x200_0000
 
 # Inject a timer interrupt after each basic block with probability 0.0002
 # (seed 2). Also used by `tests/vmspace-activate-irq-control`.
