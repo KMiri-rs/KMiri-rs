@@ -1,0 +1,28 @@
+page_table = true
+# 128 MiB: the block device driver allocates two DMA pools of 4096 pages, and
+# with 32 or 64 MiB the kernel runs out of memory (`NoMemory` in `bio.rs`).
+total_mem_size = 0x800_0000
+
+[irq]
+enabled = true
+tick_interval_basic_blocks = 20000
+inject_at_basic_blocks = []
+random_injection_rate = 0.0
+random_seed = 0
+trace = false
+
+[ioapic]
+
+[acpi]
+
+# QEMU q35's PCI host bridge, with the defaults: the configuration space at
+# 0xb0000000, 64-bit BARs from 0xfe000000, 32-bit ones from 0xfebd0000.
+[pci]
+
+# The slots of the first virtio block device in the test scheme of Asterinas'
+# QEMU command line. The device completes a request 1000 ticks after the
+# driver notifies it.
+[[virtio_blk_pci]]
+slot = 6
+capacity_sectors = 8
+delay = 1000
