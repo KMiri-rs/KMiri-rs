@@ -1,5 +1,9 @@
+# The machine for the Asterinas tests without a `kmiri.toml` of their own. 32 MiB
+# is enough for them, and KMiri's time per step grows with the RAM it simulates.
+# Tests that need more set it in their own config, as `virtio-blk-microvm` does,
+# and Asterinas's ktests use `asterinas-ktest.toml`.
 page_table = true
-total_mem_size = 0x400_0000
+total_mem_size = 0x200_0000
 
 [irq]
 enabled = true
