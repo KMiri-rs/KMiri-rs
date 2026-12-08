@@ -20,7 +20,10 @@ trace = false
 
 # QEMU q35's PCI host, with Asterinas's default test devices: a virtio entropy
 # device and a virtio block device. This is `asterinas-ktest.toml` plus PCI, to
-# run the ktests as on Asterinas's default machine.
+# run the ktests as on Asterinas's default machine. The configuration space
+# covers bus 0 only (1 MiB), KMiri's default; with QEMU's 256 buses
+# (`buses = 256`) a ktest that initializes the components spends tens of
+# minutes mapping it.
 [pci]
 
 [[virtio_rng_pci]]

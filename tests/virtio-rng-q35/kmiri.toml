@@ -14,7 +14,10 @@ trace = false
 [acpi]
 
 # QEMU q35's PCI host bridge, with the defaults: the configuration space at
-# 0xb0000000, 64-bit BARs from 0xfe000000, 32-bit ones from 0xfebd0000.
+# 0xb0000000, 64-bit BARs from 0xfe000000, 32-bit ones from 0xfebd0000. The
+# configuration space covers bus 0 only (1 MiB), as the devices are all there;
+# `buses = 256` gives QEMU's 256 MiB, which Asterinas maps whole, taking tens of
+# minutes more under KMiri.
 [pci]
 
 # Asterinas' test scheme has a virtio entropy device in slot 9 of the q35 machine.
