@@ -1,6 +1,8 @@
-# The machine for Asterinas's own ktests: 64 MiB rather than the 32 MiB of
-# `asterinas.toml`. With 32 MiB, aster-nvme's `multi_segment_bio_uses_queue_depth`
-# aborts; and builds take most of a ktest run, so less RAM would save little.
+# The machine for Asterinas's own ktests, as Asterinas runs them on QEMU q35:
+# 64 MiB rather than the 32 MiB of `asterinas.toml` (with 32 MiB, aster-nvme's
+# `multi_segment_bio_uses_queue_depth` aborts; and builds take most of a ktest
+# run, so less RAM would save little), and the PCI host with a virtio entropy
+# and a virtio block device.
 page_table = true
 total_mem_size = 0x400_0000
 
@@ -15,3 +17,19 @@ trace = false
 [ioapic]
 
 [acpi]
+
+# QEMU q35's PCI host with Asterinas's default test devices. The configuration
+# space covers bus 0 only (1 MiB), KMiri's default; with QEMU's 256 buses
+# (`buses = 256`) a ktest that initializes the components spends tens of
+# minutes mapping it. There is no NVMe device, as in the configs before PCI:
+# aster-nvme's block device tests initialize the components again when they find
+# no block device and so fail, abort or, on a loaded machine, time out while
+# the components initialize.
+[pci]
+
+[[virtio_rng_pci]]
+slot = 1
+
+[[virtio_blk_pci]]
+slot = 2
+capacity_sectors = 8
