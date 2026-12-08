@@ -1,0 +1,34 @@
+# The ktest machine on QEMU q35 (see the end of this file for what is added to
+# `asterinas-ktest.toml`).
+# The machine for Asterinas's own ktests: 64 MiB rather than the 32 MiB of
+# `asterinas.toml`. With 32 MiB, aster-nvme's `multi_segment_bio_uses_queue_depth`
+# aborts; and builds take most of a ktest run, so less RAM would save little.
+page_table = true
+total_mem_size = 0x400_0000
+
+[irq]
+enabled = true
+tick_interval_basic_blocks = 0
+inject_at_basic_blocks = []
+random_injection_rate = 0.0
+random_seed = 0
+trace = false
+
+[ioapic]
+
+[acpi]
+
+# QEMU q35's PCI host, with Asterinas's default test devices: a virtio entropy
+# device and a virtio block device. This is `asterinas-ktest.toml` plus PCI, to
+# run the ktests as on Asterinas's default machine. The configuration space
+# covers bus 0 only (1 MiB), KMiri's default; with QEMU's 256 buses
+# (`buses = 256`) a ktest that initializes the components spends tens of
+# minutes mapping it.
+[pci]
+
+[[virtio_rng_pci]]
+slot = 1
+
+[[virtio_blk_pci]]
+slot = 2
+capacity_sectors = 8

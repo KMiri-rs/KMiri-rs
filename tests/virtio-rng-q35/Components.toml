@@ -1,0 +1,15 @@
+# template
+[components]
+virtio-rng-q35 = { name = "virtio-rng-q35" }
+block = { name = "aster-block" }
+cmdline = { name = "aster-cmdline" }
+console = { name = "aster-console" }
+device = { name = "aster-device" }
+input = { name = "aster-input" }
+network = { name = "aster-network" }
+pci = { name = "aster-pci" }
+softirq = { name = "aster-softirq" }
+systree = { name = "aster-systree" }
+virtio = { name = "aster-virtio" }
+
+[whitelist]

@@ -1,0 +1,25 @@
+page_table = true
+total_mem_size = 0x800_0000
+
+[irq]
+enabled = true
+tick_interval_basic_blocks = 20000
+inject_at_basic_blocks = []
+random_injection_rate = 0.0
+random_seed = 0
+trace = false
+
+[ioapic]
+
+[acpi]
+
+[pci]
+
+# QEMU's `vectors=1`: the device has one MSI-X vector, so the driver cannot
+# give the queue a vector of its own, and the completion interrupt never
+# arrives.
+[[virtio_blk_pci]]
+slot = 6
+capacity_sectors = 8
+delay = 1000
+vectors = 1
