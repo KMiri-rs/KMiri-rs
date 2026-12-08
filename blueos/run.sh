@@ -32,7 +32,7 @@ LIB=$WORK/rust-lib
 TARGET=$KERNEL/build/scripts/kmiri/riscv64-vivo-blueos.json
 
 export GNRT_BIN=$KERNEL/out/host-tools/gnrt
-export KMIRI_TOML=$HERE/kmiri.toml KMIRI_MIRI=miri KMIRI_HOST_RUSTC=rustc
+export KMIRI_TOML=${KMIRI_TOML:-$HERE/kmiri.toml} KMIRI_MIRI=miri KMIRI_HOST_RUSTC=rustc
 export KMIRI_FLAGS=${KMIRI_FLAGS--Zmiri-disable-stacked-borrows}
 
 setup() {
@@ -69,7 +69,7 @@ build() {
 log_end() {
     if grep -q "^Oops: " "$1" && grep -q "^Memory: total=" "$1"; then
         echo panic
-    elif grep -q "^---- Done kernel unittests\|^Kernel integration test end\." "$1"; then
+    elif grep -q "^---- Done kernel unittests\|^Librs unittest ended\|^Kernel integration test end\." "$1"; then
         echo done
     fi
 }

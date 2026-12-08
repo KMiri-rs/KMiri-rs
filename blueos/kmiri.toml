@@ -18,6 +18,15 @@ __heap_start = 0x80343000
 __heap_end = 0x80b43000
 __sys_stack_start = 0x80b43000
 __sys_stack_end = 0x80bc3000
+
+# Upstream 58bcf743 mm/memory_bank.rs names these.
+# The qemu_riscv64 linker script does not define them: the code that uses them
+# (create_memory_region_from_memory_bank) is only called by the aarch64 boards
+# and the paging tests, so natively it is not linked on this board. It never
+# runs here either; KMiri only needs a value for every extern static.
+__text_start = 0x80000000
+__rodata_start = 0x8033b170
+__data_start = 0x8033b170
 _end = 0x80bc3000
 
 # Interrupts come from the CLINT below.

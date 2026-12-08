@@ -140,3 +140,37 @@ which has no `mie` register and resets `mtimecmp` to the maximum; KMiri's PLIC
 model drives the external interrupt of hart 0 only, the one the board enables
 the UART on.
 Stacked Borrows is off by default (`KMIRI_FLAGS`).
+
+## Reproducing reported issues (branch `hunt-1207`)
+
+On this branch the `kernel` submodule is
+[KMiri-rs/vivoblueos-kernel@hunt-1207](https://github.com/KMiri-rs/vivoblueos-kernel/tree/hunt-1207):
+upstream vivoblueos/kernel 58bcf743 merged into the `kmiri` board branch, plus
+`kmiri_repro` tests (`kernel/kernel/src/kmiri_repro/` for the kernel unit-test
+image, `libs/librs/src/kmiri_repro/` for librs's own unit-test image). Each
+module has `poc*` tests that reach the undefined behavior and `control*` tests
+that run the same steps without the trigger. A few `poc*` tests are kept as
+evidence and are expected not to report undefined behavior; their comments say
+why (an aliasing-only shape, a debug assertion that fires first, or a case that
+stays in bounds).
+
+```sh
+git clone -b hunt-1207 https://github.com/KMiri-rs/KMiri-rs && cd KMiri-rs
+git submodule update --init blueos/kernel kmiri
+cd blueos && ./run.sh setup && ./run.sh build
+BLUEOS_MIRI_TEST_FILTER="--exact kmiri_repro::<module>::<test>" ./run.sh test 1200
+```
+
+librs (`librs_unittest_image`: librs, the kernel and libc) uses the machine
+`kmiri-librs.toml`, which adds the `.preinit_array`/`.fini_array` sections,
+`_init`/`_fini` (absent, weak) and makes every C function librs exports win
+over KMiri's built-in shims, since librs is the libc under test:
+
+```sh
+BLUEOS_IMAGE=librs_unittest_image ./run.sh build
+BLUEOS_IMAGE=librs_unittest_image KMIRI_TOML=$PWD/kmiri-librs.toml \
+  BLUEOS_MIRI_TEST_FILTER="--exact kmiri_repro::<module>::<test>" ./run.sh test 1200
+```
+
+The runs use the default `KMIRI_FLAGS=-Zmiri-disable-stacked-borrows`
+(aliasing checks off), so none of the reports depends on an aliasing model.

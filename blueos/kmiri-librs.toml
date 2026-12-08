@@ -1,0 +1,538 @@
+# KMiri machine for the BlueOS kmiri board (riscv64, M mode, no MMU).
+# Addresses follow qemu_riscv64: DRAM at 0x8000_0000, 128 MiB.
+page_table = false
+# RAM the kernel sees ends at 0x8800_0000 (board PHYS_DRAM_*). The interpreter
+# places its own non-static, non-stack allocations top-down from
+# total_mem_size, so the extra 128 MiB keeps them out of the kernel's DRAM.
+total_mem_size = 0x90000000
+stack_mem_size = 0x100000
+
+# Linker-script symbols, with the values of the native qemu_riscv64 debug
+# kernel_unittest image (llvm-nm, upstream 300b6c646). Exception: BSS is
+# empty, because the interpreter already gives every static its initial value
+# and the image itself is not in DRAM.
+[layout]
+__bss_start = 0x8033b170
+__bss_end = 0x8033b170
+__heap_start = 0x80343000
+__heap_end = 0x80b43000
+__sys_stack_start = 0x80b43000
+__sys_stack_end = 0x80bc3000
+# librs_unittest_image: librs startup names the ELF init/fini
+# symbols. _init/_fini are extern_weak and absent natively on this board (0 = None).
+_init = 0
+_fini = 0
+
+# hunt-1207 (local only): upstream 58bcf743 mm/memory_bank.rs names these.
+# The qemu_riscv64 linker script does not define them: the code that uses them
+# (create_memory_region_from_memory_bank) is only called by the aarch64 boards
+# and the paging tests, so natively it is not linked on this board. It never
+# runs here either; KMiri only needs a value for every extern static.
+__text_start = 0x80000000
+__rodata_start = 0x8033b170
+__data_start = 0x8033b170
+_end = 0x80bc3000
+
+# Interrupts come from the CLINT below.
+[irq]
+enabled = true
+# Harts leave reset with interrupts masked (mstatus.MIE = 0).
+enabled_at_start = false
+
+# DRAM after the image is the pool of the kernel allocator: the buddy
+# allocator puts its page descriptors at `_end` and manages the pages up to the
+# end of DRAM. The kernel announces each block it hands out
+# (kernel/kernel/src/allocator/notify.rs).
+[[pool]]
+name = "Dram"
+base_addr = 0x80bc3000
+size = 0x743d000
+
+# NS16550 console: the memory keeps references to the register block valid;
+# volatile accesses to the registers go to the 16550 model.
+[[kalloc]]
+name = "Uart0"
+base_addr = 0x10000000
+size = 0x100
+align = 0x100
+
+[[uart16550]]
+base_addr = 0x10000000
+# Its interrupt line is PLIC source 10, as on QEMU's `virt`.
+irq = 10
+
+# PLIC (qemu_riscv64 layout), for the board's PLIC driver and the UART's
+# interrupt: the memory keeps references to the register block valid; volatile
+# accesses to the registers go to the PLIC model, which drives the external
+# interrupt of hart 0 (the board enables the UART's source on hart 0 only).
+[[kalloc]]
+name = "Plic"
+base_addr = 0x0c000000
+size = 0x200008
+align = 0x4
+
+[plic]
+base_addr = 0x0c000000
+
+# Section tables the linker script bounds with start/end symbols. The
+# interpreter lays out every static placed in the section as one array.
+[[link_section]]
+name = ".init_array"
+start = "__init_array_start"
+end = "__init_array_end"
+
+[[link_section]]
+name = ".preinit_array"
+start = "__preinit_array_start"
+end = "__preinit_array_end"
+
+[[link_section]]
+name = ".fini_array"
+start = "__fini_array_start"
+end = "__fini_array_end"
+
+[[link_section]]
+name = ".bk_app_array"
+start = "__bk_app_array_start"
+end = "__bk_app_array_end"
+
+# CLINT (qemu_riscv64 layout): msip, mtimecmp and mtime of the native clock
+# and IPI drivers. The memory keeps references to the register block valid;
+# volatile accesses to the registers go to the CLINT model.
+[[kalloc]]
+name = "Clint"
+base_addr = 0x2000000
+size = 0x10000
+align = 0x10000
+
+[clint]
+base_addr = 0x2000000
+
+# Two harts, as CONFIG_NUM_CORES in the kmiri defconfig (native qemu_riscv64:
+# 32); see the board for how they start.
+[smp]
+num_cpus = 2
+
+# librs is the libc under test: its own exported C functions win over KMiri built-in shims.
+[user_preferred_symbol]
+abs = true
+accept = true
+access = true
+__aeabi_unwind_cpp_pr0 = true
+atexit = true
+atof = true
+atoi = true
+atol = true
+atoll = true
+__atomic_compare_exchange_8 = true
+__atomic_exchange_8 = true
+__atomic_load_8 = true
+__atomic_store_8 = true
+bcmp = true
+bcopy = true
+bind = true
+block_child_entry = true
+bsearch = true
+bzero = true
+call_fini = true
+calloc = true
+_calloc_r = true
+_chdir = true
+chdir = true
+chmod = true
+clearerr = true
+clock = true
+clock_getres = true
+clock_gettime = true
+clock_nanosleep = true
+clock_settime = true
+_close = true
+close = true
+closedir = true
+connect = true
+creat = true
+difftime = true
+div = true
+dlclose = true
+dlerror = true
+dlopen = true
+dlsym = true
+dup = true
+dup2 = true
+__emutls_get_address = true
+emutls_key_destructor = true
+__errno = true
+__errno_location = true
+execve = true
+execvp = true
+execvpe = true
+_exit = true
+exit = true
+fchmod = true
+fclose = true
+_fcntl = true
+fcntl = true
+fdatasync = true
+fdopen = true
+feof = true
+ferror = true
+fflush = true
+ffs = true
+ffsl = true
+ffsll = true
+fgetc = true
+fgets = true
+fileno = true
+_fini = true
+flockfile = true
+fopen = true
+fork = true
+fprintf = true
+fputc = true
+fputs = true
+fread = true
+free = true
+freeaddrinfo = true
+_free_r = true
+fscanf = true
+fseek = true
+fseeko = true
+_fstat = true
+fstat = true
+fstatvfs = true
+fsync = true
+ftell = true
+ftell_locked = true
+ftello = true
+ftruncate = true
+ftrylockfile = true
+funlockfile = true
+fwrite = true
+gai_strerror = true
+getaddrinfo = true
+getauxval = true
+getc = true
+getchar = true
+getchar_unlocked = true
+getc_unlocked = true
+_getcwd = true
+getcwd = true
+getdents = true
+getenv = true
+geteuid = true
+getgid = true
+_getpid = true
+getpid = true
+getppid = true
+__getreent = true
+getrusage = true
+gets = true
+getsockopt = true
+gettid = true
+_gettimeofday = true
+gettimeofday = true
+getuid = true
+index = true
+ioctl = true
+isalnum = true
+isalpha = true
+isascii = true
+_isatty = true
+isblank = true
+iscntrl = true
+isdigit = true
+isgraph = true
+islower = true
+isprint = true
+ispunct = true
+isspace = true
+isupper = true
+isxdigit = true
+itoa = true
+_kill = true
+kill = true
+labs = true
+ldiv = true
+__libc_start_main = true
+__librs_start_main = true
+_link = true
+link = true
+listen = true
+llabs = true
+lldiv = true
+lltoa = true
+_lseek = true
+lseek = true
+lstat = true
+ltoa = true
+main = true
+malloc = true
+_malloc_r = true
+malloc_usable_size = true
+mdelay = true
+memalign = true
+memccpy = true
+memchr = true
+memcmp = true
+memcpy = true
+memmove = true
+memset = true
+_mkdir = true
+mkdir = true
+mkfifo = true
+mknod = true
+mmap = true
+mount = true
+mq_close = true
+mq_getattr = true
+mq_open = true
+mq_receive = true
+mq_send = true
+mq_setattr = true
+mq_timedreceive = true
+mq_timedsend = true
+mq_unlink = true
+msleep = true
+munmap = true
+nanosleep = true
+ndelay = true
+nice = true
+_open = true
+open = true
+opendir = true
+pause = true
+pclose = true
+perror = true
+pipe = true
+poll = true
+popen = true
+posix_cleanup_routine = true
+posix_memalign = true
+posix_start_routine = true
+pread = true
+printf = true
+pthread_attr_destroy = true
+pthread_attr_init = true
+pthread_attr_setdetachstate = true
+pthread_attr_setstacksize = true
+pthread_barrierattr_destroy = true
+pthread_barrierattr_getpshared = true
+pthread_barrierattr_init = true
+pthread_barrierattr_setpshared = true
+pthread_barrier_destroy = true
+pthread_barrier_init = true
+pthread_barrier_wait = true
+pthread_cancel = true
+pthread_condattr_destroy = true
+pthread_condattr_getclock = true
+pthread_condattr_getpshared = true
+pthread_condattr_init = true
+pthread_condattr_setclock = true
+pthread_condattr_setpshared = true
+pthread_cond_broadcast = true
+pthread_cond_destroy = true
+pthread_cond_init = true
+pthread_cond_signal = true
+pthread_cond_timedwait = true
+pthread_cond_wait = true
+pthread_create = true
+pthread_detach = true
+pthread_equal = true
+pthread_exit = true
+pthread_getconcurrency = true
+pthread_getcpuclockid = true
+pthread_getschedparam = true
+pthread_getspecific = true
+pthread_join = true
+pthread_key_create = true
+pthread_key_delete = true
+pthread_mutexattr_destroy = true
+pthread_mutexattr_init = true
+pthread_mutexattr_settype = true
+pthread_mutex_destroy = true
+pthread_mutex_init = true
+pthread_mutex_lock = true
+pthread_mutex_trylock = true
+pthread_mutex_unlock = true
+pthread_once = true
+pthread_rwlockattr_destroy = true
+pthread_rwlockattr_getpshared = true
+pthread_rwlockattr_init = true
+pthread_rwlockattr_setpshared = true
+pthread_rwlock_rdlock = true
+pthread_rwlock_timedrdlock = true
+pthread_rwlock_timedwrlock = true
+pthread_rwlock_tryrdlock = true
+pthread_self = true
+pthread_setcancelstate = true
+pthread_setcanceltype = true
+pthread_setconcurrency = true
+pthread_set_name_np = true
+pthread_setschedparam = true
+pthread_setschedprio = true
+pthread_setspecific = true
+pthread_spin_destroy = true
+pthread_spin_init = true
+pthread_spin_lock = true
+pthread_spin_trylock = true
+pthread_spin_unlock = true
+pthread_testcancel = true
+putc = true
+putchar = true
+putc_unlocked = true
+puts = true
+pwrite = true
+_read = true
+read = true
+readdir = true
+readdir_r = true
+readlink = true
+ready_child_entry = true
+realloc = true
+_realloc_r = true
+realpath = true
+recv = true
+recvfrom = true
+recvmsg = true
+register_my_posix_tcb = true
+register_posix_tcb = true
+rename = true
+__retarget_lock_acquire = true
+__retarget_lock_acquire_recursive = true
+__retarget_lock_close = true
+__retarget_lock_close_recursive = true
+__retarget_lock_init = true
+__retarget_lock_init_recursive = true
+__retarget_lock_release = true
+__retarget_lock_release_recursive = true
+__retarget_lock_try_acquire = true
+__retarget_lock_try_acquire_recursive = true
+rewind = true
+rewinddir = true
+rindex = true
+_rmdir = true
+rmdir = true
+scandir = true
+scanf = true
+sched_get_priority_max = true
+sched_get_priority_min = true
+sched_rr_get_interval = true
+sched_setscheduler = true
+sched_yield = true
+seekdir = true
+select = true
+sem_close = true
+sem_destroy = true
+sem_getvalue = true
+sem_init = true
+sem_open = true
+sem_post = true
+sem_trywait = true
+sem_unlink = true
+sem_wait = true
+send = true
+sendmsg = true
+sendto = true
+setbuf = true
+setenv = true
+seteuid = true
+setgid = true
+setgroups = true
+setsid = true
+setsockopt = true
+setuid = true
+setvbuf = true
+shutdown = true
+sigaction = true
+sigaddset = true
+sigaltstack = true
+sigdelset = true
+sigemptyset = true
+sigfillset = true
+sigismember = true
+signal = true
+sigpending = true
+sigprocmask = true
+sigqueue = true
+sigsuspend = true
+sigtimedwait = true
+sigwait = true
+sigwaitinfo = true
+snprintf = true
+socket = true
+sprintf = true
+sscanf = true
+ssleep = true
+_stat = true
+stat = true
+statfs = true
+strchr = true
+strchrnul = true
+strcmp = true
+strcoll = true
+strcpy = true
+strcspn = true
+strdup = true
+strerror = true
+strerror_r = true
+strlen = true
+strncmp = true
+strndup = true
+strnlen = true
+strpbrk = true
+strrchr = true
+strspn = true
+strtod = true
+strtof = true
+strtok = true
+strtok_r = true
+strtol = true
+strtold = true
+strtoll = true
+strtoul = true
+strtoull = true
+strxfrm = true
+symlink = true
+sync = true
+sysconf = true
+system = true
+tcgetattr = true
+tcsetattr = true
+telldir = true
+time = true
+timer_create = true
+timer_delete = true
+timer_getoverrun = true
+timer_gettime = true
+timer_settime = true
+_times = true
+toascii = true
+tolower = true
+toupper = true
+udelay = true
+ulltoa = true
+ultoa = true
+umask = true
+umount = true
+uname = true
+ungetc = true
+_unlink = true
+unlink = true
+unsetenv = true
+_Unwind_Backtrace = true
+unwinder_callback = true
+_Unwind_GetIP = true
+usleep = true
+utimes = true
+utoa = true
+vfprintf = true
+vfscanf = true
+vprintf = true
+vscanf = true
+vsnprintf = true
+vsprintf = true
+vsscanf = true
+waitpid = true
+_write = true
+write = true
+__xpg_strerror_r = true
