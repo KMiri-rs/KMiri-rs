@@ -1,0 +1,19 @@
+page_table = true
+total_mem_size = 0x200_0000
+
+[irq]
+enabled = true
+# The first timer interrupt, which runs the level-1 bottom half.
+tick_interval_basic_blocks = 2000
+trace = false
+
+# A second timer interrupt at the first point after `process_l1` turns local
+# IRQs on: the start of the `disable_local` that it calls next.
+[[irq.inject]]
+function = "ostd::irq::disable_local"
+within = "process_l1"
+block = 0
+
+[ioapic]
+
+[acpi]
