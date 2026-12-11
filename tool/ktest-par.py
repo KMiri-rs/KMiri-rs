@@ -16,15 +16,19 @@ that was TIMEOUT or ABORT there also gets a kernel of its own, so that it no
 longer makes the tests after it wait for the timeout and a new kernel. Tests the
 kernels list now that the earlier ledger lacks are swept at the end.
 
+With KTEST_WRAP set, every sweep runs as `$KTEST_WRAP python3 ktest-sweep.py
+...`, e.g. under a slot of a job pool shared with other tests (tool/full-test.sh).
+
 Results: OUT_DIR/NAME/ledger.tsv (for a split crate, the ledgers merged in list
 order, the run column prefixed with the sweep) and OUT_DIR/summary.tsv with one
 line per crate: seconds, number of tests, status counts. NAME is CRATE_DIR with
 `/` replaced by `_`.
 """
-import importlib.util, os, shutil, subprocess, sys, threading, time
+import importlib.util, os, shlex, shutil, subprocess, sys, threading, time
 from collections import Counter
 
 SWEEP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ktest-sweep.py")
+WRAP = shlex.split(os.environ.get("KTEST_WRAP", ""))
 _spec = importlib.util.spec_from_file_location("ktest_sweep", SWEEP)
 sweep = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sweep)
@@ -35,7 +39,7 @@ def run_sweep(crate, out, names, target=None):
     if target:
         env["CARGO_TARGET_DIR"] = target
     with SLOTS, open(out + ".sweep.log", "w") as f:
-        subprocess.call([sys.executable, SWEEP, crate, out] + names, stdout=f,
+        subprocess.call(WRAP + [sys.executable, SWEEP, crate, out] + names, stdout=f,
                         stderr=subprocess.STDOUT, env=env)
         if target:
             shutil.rmtree(target, ignore_errors=True)
