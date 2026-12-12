@@ -22,3 +22,6 @@ mmio_base = 0xfeb0_0000
 capacity_sectors = 8
 irq = 16
 delay = 1000
+
+# Every CPU has a TLB: the kernel must flush the mappings it changes.
+[tlb]
