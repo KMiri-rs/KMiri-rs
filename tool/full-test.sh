@@ -25,7 +25,7 @@
 # after which a UI test process is killed, default 180), UI_SKIP (UI tests not
 # run, default one that spins until the watchdog fires). A subset (the quick
 # tier, tool/pick-tests.py): UI_ARGS (filters for one `./miri test` run instead
-# of the four suites), AST_TESTS, BOS_TESTS (test names), KT_SUBSET=1 (KT_CRATES
+# of the suites), AST_TESTS, BOS_TESTS (test names), KT_SUBSET=1 (KT_CRATES
 # is not the whole ktest set); outcomes are then
 # compared for the tests both runs have.
 #
@@ -141,7 +141,10 @@ if has ui; then
     # shellcheck disable=SC2086
     r=$(seg sel $UI_ARGS)
   else
-    r=$(seg pass tests/; seg passdep tests/pass-dep; seg fail tests/panic tests/fail; seg faildep tests/fail/kmiri tests/fail-dep)
+    # KMiri's own pass suites (tests/pass/kmiri, tests/pass-dep/kmiri) come
+    # after tests/pass, which has failures, so they need a run of their own.
+    r=$(seg pass tests/; seg passdep tests/pass-dep; seg kmiri tests/pass/kmiri tests/pass-dep/kmiri
+        seg fail tests/panic tests/fail; seg faildep tests/fail/kmiri tests/fail-dep)
   fi
   touch "$OUT/ui/done"
   cmp=""
@@ -262,6 +265,8 @@ pids=()
 has ast && { part_ast & pids+=($!); }
 has bos && { part_bos & pids+=($!); }
 has kt && { part_kt & pids+=($!); }
-wait "${pids[@]}" 2>/dev/null
+# With no part there is nothing to wait for (a bare `wait` would wait for the
+# memory log, which stops only below).
+[ ${#pids[@]} -gt 0 ] && wait "${pids[@]}" 2>/dev/null
 rm -rf "$OUT/tmp" "$OUT/slots"
 log "END $(( $(date +%s) - T0 ))s peak-mem=$(( $(cat "$CG/memory.peak" 2>/dev/null || echo 0) >> 20 ))MiB oom-killed=$(awk '$1 == "oom_kill" {print $2}' "$CG/memory.events" 2>/dev/null || echo ?)"
