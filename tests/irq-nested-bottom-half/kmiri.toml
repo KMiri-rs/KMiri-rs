@@ -17,3 +17,6 @@ block = 0
 [ioapic]
 
 [acpi]
+
+# Every CPU has a TLB: the kernel must flush the mappings it changes.
+[tlb]

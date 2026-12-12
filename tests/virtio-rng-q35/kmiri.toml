@@ -23,3 +23,6 @@ trace = false
 # Asterinas' test scheme has a virtio entropy device in slot 9 of the q35 machine.
 [[virtio_rng_pci]]
 slot = 9
+
+# Every CPU has a TLB: the kernel must flush the mappings it changes.
+[tlb]
