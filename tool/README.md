@@ -52,3 +52,31 @@ installed into (`make install` puts `miri` into the `nightly-2026-11-16`
 toolchain, whose `bin` must be on `PATH`), and the BlueOS requirements
 (`blueos/README.md`). On a shared machine use a private `RUSTUP_HOME` (a copy
 of the toolchain) and `CARGO_HOME`.
+
+# Where must an interrupt arrive?
+
+KMiri delivers an interrupt between two statements, and `[[irq.inject]]` in the
+KMiri config puts one at a chosen point: before statement S of block B of a
+function. `tool/irq-sweep.py` tries every such point of one function, each in
+a run of its own with a single interrupt:
+
+```bash
+# Asterinas #4253: a timer interrupt in `VmSpace::activate` (the second call).
+tool/irq-sweep.py --dir tests/vmspace-activate-irq --toml base.toml \
+    --function VmSpace::activate --occurrence 2 -j 6 OUT
+# 134 points: 3 not reached, 73 ok, 58 ub
+#   blocks 0-2: 13 ok
+#   blocks 3-4: 13 ub
+#   blocks 6-10: 45 ub
+#   ...
+```
+
+`base.toml` is the test's `kmiri.toml` without its own injection
+(`random_injection_rate = 0.0`). `OUT/results.tsv` has one line per point.
+With `--hold --vector V`, the machine's own interrupts of that vector (an IPI,
+a device interrupt) are held back until the point instead. See the head of the
+script for all options.
+
+The sweep covers every way a single interrupt can fall into the function on
+the path the program takes. It says nothing about other paths or about two
+interrupts.
